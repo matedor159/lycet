@@ -77,6 +77,21 @@ class InvoiceControllerTest extends WebTestCase
         $this->assertEquals('Invoice', $doc->documentElement->nodeName);
     }
 
+    public function testXmlWithInvalidJson()
+    {
+        $client = $this->getClientConfigured();
+
+        $client->request(
+            'POST',
+            '/api/v1/invoice/xml?token=123456',
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/json'],
+            '{"tipoDoc": "01",');
+
+        $this->assertEquals(400, $client->getResponse()->getStatusCode());
+    }
+
     /**
      * @return ConfigProviderInterface
      */

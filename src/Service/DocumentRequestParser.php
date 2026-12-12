@@ -11,6 +11,7 @@ namespace App\Service;
 use Greenter\Model\DocumentInterface;
 use JMS\Serializer\SerializerInterface;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 class DocumentRequestParser implements RequestParserInterface
 {
@@ -37,7 +38,7 @@ class DocumentRequestParser implements RequestParserInterface
     {
         $data = $request->getContent();
 
-        $dataJson = json_decode($data, true);
+        $dataJson = $this->decode($request);
         if(array_key_exists('document', $dataJson)) {
             return $this->serializer->deserialize(
                 json_encode($dataJson['document']),
@@ -60,8 +61,18 @@ class DocumentRequestParser implements RequestParserInterface
      */
     function getKey(Request $request, string $key): ?Array
     {
-        $data = json_decode($request->getContent(), true);
+        $value = $this->decode($request)[$key] ?? null;
 
-        return array_key_exists($key, $data) ? $data[$key] : null;
+        return is_array($value) ? $value : null;
+    }
+
+    private function decode(Request $request): array
+    {
+        $data = json_decode($request->getContent(), true);
+        if (!is_array($data)) {
+            throw new BadRequestHttpException('El cuerpo de la petición debe ser un objeto JSON válido.');
+        }
+
+        return $data;
     }
 }
